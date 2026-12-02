@@ -3,6 +3,7 @@
 from pathlib import Path
 
 from sage.domain.qa.models import Chunk
+from sage.integrations.firestore.conversations import ConversationMessage
 from sage.integrations.llm.generate import generate_text
 
 _PROMPT_TEMPLATE = (Path(__file__).parent / "prompts" / "answer_prompt.txt").read_text(
@@ -13,7 +14,22 @@ _NO_DOCUMENTS_CONTEXT = (
 )
 
 
-def build_prompt(question: str, chunks: list[Chunk], instructions: str = "") -> str:
+def _format_history(history: list[ConversationMessage] | None) -> str:
+    if not history:
+        return ""
+    lines = ["Cronologia della conversazione:"]
+    for msg in history:
+        label = "Utente" if msg.role == "user" else "Assistente"
+        lines.append(f"{label}: {msg.text}")
+    return "\n".join(lines) + "\n\n"
+
+
+def build_prompt(
+    question: str,
+    chunks: list[Chunk],
+    instructions: str = "",
+    history: list[ConversationMessage] | None = None,
+) -> str:
     context = (
         "\n\n".join(f"[{chunk.source}] {chunk.text}" for chunk in chunks)
         if chunks
@@ -24,15 +40,21 @@ def build_prompt(question: str, chunks: list[Chunk], instructions: str = "") -> 
         if instructions.strip()
         else ""
     )
+    formatted_history = _format_history(history)
+    question_with_history = f"{formatted_history}Domanda: {question}"
+
     return _PROMPT_TEMPLATE.format(
         instructions=formatted_instructions,
         context=context,
-        question=question,
+        question=question_with_history,
     )
 
 
 async def generate_answer(
-    question: str, chunks: list[Chunk], instructions: str = ""
+    question: str,
+    chunks: list[Chunk],
+    instructions: str = "",
+    history: list[ConversationMessage] | None = None,
 ) -> str:
-    prompt = build_prompt(question, chunks, instructions=instructions)
+    prompt = build_prompt(question, chunks, instructions=instructions, history=history)
     return await generate_text(prompt)
