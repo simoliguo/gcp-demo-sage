@@ -14,6 +14,6 @@ router = APIRouter(tags=["qa"])
 @router.post("/ask", response_model=AskResponse)
 async def ask(request: AskRequest) -> AskResponse:
     try:
-        return await ask_question(request.question)
+        return await ask_question(request.question, persona=request.persona)
     except SageError as exc:
         raise HTTPException(status_code=502, detail=str(exc)) from exc
