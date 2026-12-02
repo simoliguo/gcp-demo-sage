@@ -13,7 +13,7 @@ def _get_client() -> genai.Client:
     return genai.Client(
         vertexai=True,
         project=config.project_id,
-        location=config.region,
+        location="europe-west1",
     )
 
 
