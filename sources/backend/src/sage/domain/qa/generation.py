@@ -17,11 +17,11 @@ _NO_DOCUMENTS_CONTEXT = (
 def _format_history(history: list[ConversationMessage] | None) -> str:
     if not history:
         return ""
-    lines = ["Cronologia della conversazione:"]
+    lines = ["\nCronologia della conversazione:"]
     for msg in history:
         label = "Utente" if msg.role == "user" else "Assistente"
         lines.append(f"{label}: {msg.text}")
-    return "\n".join(lines) + "\n\n"
+    return "\n".join(lines) + "\n"
 
 
 def build_prompt(
@@ -40,13 +40,11 @@ def build_prompt(
         if instructions.strip()
         else ""
     )
-    formatted_history = _format_history(history)
-    question_with_history = f"{formatted_history}Domanda: {question}"
-
     return _PROMPT_TEMPLATE.format(
         instructions=formatted_instructions,
         context=context,
-        question=question_with_history,
+        history=_format_history(history),
+        question=question,
     )
 
 
