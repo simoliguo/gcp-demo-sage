@@ -1,9 +1,27 @@
-"""Thin async wrapper around the Gemini text-generation call.
+"""Thin async wrapper around the Gemini text-generation call."""
 
-MOCK: returns a canned string instead of calling Vertex AI. Replace with a real call to
-the Google Gen AI SDK's `generate_content` (see esercizio 09_librerie_python).
-"""
+from functools import lru_cache
+
+from google import genai
+
+from sage.config import get_app_config
+
+
+@lru_cache
+def _get_client() -> genai.Client:
+    config = get_app_config()
+    return genai.Client(
+        vertexai=True,
+        project=config.project_id,
+        location=config.region,
+    )
 
 
 async def generate_text(prompt: str) -> str:
-    return "[MOCK] Nessun modello collegato: implementa integrations/llm/generate.py."
+    config = get_app_config()
+    client = _get_client()
+    response = await client.aio.models.generate_content(
+        model=config.chat_model,
+        contents=prompt,
+    )
+    return response.text or ""
