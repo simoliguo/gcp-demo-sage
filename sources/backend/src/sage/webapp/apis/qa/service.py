@@ -6,22 +6,19 @@ import time
 from sage.domain.qa.generation import generate_answer
 from sage.domain.qa.retrieval import retrieve_relevant_chunks
 from sage.integrations.bigquery.question_log import log_question
+from sage.integrations.storage.instructions import load_instruction
 from sage.webapp.apis.qa.schemas import AskResponse, SourceChunk
 
 
-async def ask_question(question: str) -> AskResponse:
+async def ask_question(question: str, persona: str | None = None) -> AskResponse:
     start = time.monotonic()
 
     chunks = await retrieve_relevant_chunks(question)
-    answer = await generate_answer(question, chunks)
+    instructions = await asyncio.to_thread(load_instruction, persona)
+    answer = await generate_answer(question, chunks, instructions=instructions)
 
     latency_ms = int((time.monotonic() - start) * 1000)
 
-    # Cloud Run only guarantees CPU while a request is in flight (unless "CPU always
-    # allocated" is on): a fire-and-forget background task can get frozen mid-write once the
-    # response is sent. Awaiting it here keeps the write inside the request's CPU window.
-    # log_question already logs and swallows its own failures (e.g. BigQuery not provisioned
-    # yet), so it never turns into a 502 for the caller.
     await asyncio.to_thread(log_question, question, chunks, latency_ms)
 
     return AskResponse(

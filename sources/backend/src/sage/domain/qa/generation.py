@@ -13,15 +13,26 @@ _NO_DOCUMENTS_CONTEXT = (
 )
 
 
-def build_prompt(question: str, chunks: list[Chunk]) -> str:
+def build_prompt(question: str, chunks: list[Chunk], instructions: str = "") -> str:
     context = (
         "\n\n".join(f"[{chunk.source}] {chunk.text}" for chunk in chunks)
         if chunks
         else _NO_DOCUMENTS_CONTEXT
     )
-    return _PROMPT_TEMPLATE.format(context=context, question=question)
+    formatted_instructions = (
+        f"\nIstruzioni di stile / personaggio:\n{instructions.strip()}\n"
+        if instructions.strip()
+        else ""
+    )
+    return _PROMPT_TEMPLATE.format(
+        instructions=formatted_instructions,
+        context=context,
+        question=question,
+    )
 
 
-async def generate_answer(question: str, chunks: list[Chunk]) -> str:
-    prompt = build_prompt(question, chunks)
+async def generate_answer(
+    question: str, chunks: list[Chunk], instructions: str = ""
+) -> str:
+    prompt = build_prompt(question, chunks, instructions=instructions)
     return await generate_text(prompt)
