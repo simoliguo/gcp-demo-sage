@@ -4,6 +4,11 @@ name: deploy
 # Terraform (terraform.yml), che gestisce solo l'infrastruttura.
 
 on:
+  push:
+    branches: [main]
+    paths:
+      - "sources/backend/**"
+      - ".github/workflows/deploy.yml"
   workflow_dispatch: {}
 
 permissions:
@@ -30,10 +35,8 @@ jobs:
         id: image
         run: |
           SHORT_SHA=$(echo "${{ github.sha }}" | cut -c1-7)
-          # Stessa regola di devops/cloud/locals.tf: "sage", oppure "<prefisso>-sage" in un
-          # progetto condiviso. Vale sia per il repository Artifact Registry sia per Cloud Run.
           PREFIX="${{ vars.RESOURCE_PREFIX }}"
-          APP="${PREFIX:+${PREFIX}-}sage"
+          APP="${PREFIX:+${PREFIX}-}sage-backend"
           IMAGE="${{ vars.REGION }}-docker.pkg.dev/${{ vars.PROJECT_ID }}/${APP}/${APP}:${SHORT_SHA}"
           echo "app=$APP" >> "$GITHUB_OUTPUT"
           echo "tag=$IMAGE" >> "$GITHUB_OUTPUT"
@@ -50,4 +53,3 @@ jobs:
             --project "${{ vars.PROJECT_ID }}" \
             --region "${{ vars.REGION }}" \
             --image "${{ steps.image.outputs.tag }}"
-
