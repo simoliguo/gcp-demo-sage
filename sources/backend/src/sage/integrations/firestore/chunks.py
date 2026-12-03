@@ -1,5 +1,5 @@
-"""Reads and writes on the `chunks` collection: vector search at request time, and the
-writes used by utils/ingest_documents.py to populate the knowledge base.
+"""Reads and writes on Firestore chunk collections: vector search at request time, and the
+writes used by utils/ingest_documents.py to populate knowledge bases.
 """
 
 from functools import lru_cache
@@ -21,14 +21,18 @@ def _get_db() -> firestore.Client:
     )
 
 
-def _get_collection():
+def _get_collection(collection_name: str | None = None):
     config = get_app_config()
-    return _get_db().collection(config.firestore_collection)
+    target_collection = collection_name or config.firestore_collection
+    return _get_db().collection(target_collection)
 
 
-def find_nearest_chunks(embedding: list[float]) -> list[Chunk]:
+def find_nearest_chunks(
+    embedding: list[float],
+    collection_name: str | None = None,
+) -> list[Chunk]:
     config = get_app_config()
-    vector_query = _get_collection().find_nearest(
+    vector_query = _get_collection(collection_name).find_nearest(
         vector_field="embedding",
         query_vector=Vector(embedding),
         distance_measure=DistanceMeasure.COSINE,
@@ -49,9 +53,9 @@ def find_nearest_chunks(embedding: list[float]) -> list[Chunk]:
     return results
 
 
-def delete_chunks_for_source(source: str) -> None:
+def delete_chunks_for_source(source: str, collection_name: str | None = None) -> None:
     """Remove existing chunks for a document, so re-running the ingestion script is safe."""
-    docs = _get_collection().where("source", "==", source).stream()
+    docs = _get_collection(collection_name).where("source", "==", source).stream()
     for doc in docs:
         doc.reference.delete()
 
@@ -63,8 +67,9 @@ def add_chunk(
     source: str,
     section: str | None,
     chunk_index: int,
+    collection_name: str | None = None,
 ) -> None:
-    _get_collection().document(chunk_id).set(
+    _get_collection(collection_name).document(chunk_id).set(
         {
             "text": text,
             "embedding": Vector(embedding),

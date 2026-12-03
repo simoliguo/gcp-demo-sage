@@ -18,12 +18,12 @@ async def ask_question(
     question: str,
     conversation_id: str,
     persona: str | None = None,
+    collection_name: str | None = None,
 ) -> AskResponse:
     start = time.monotonic()
 
     history = await asyncio.to_thread(load_conversation_messages, conversation_id)
-    print(f"[DEBUG_HISTORY] conversation_id={conversation_id} messages_loaded={len(history)}")
-    chunks = await retrieve_relevant_chunks(question)
+    chunks = await retrieve_relevant_chunks(question, collection_name=collection_name)
     instructions = await asyncio.to_thread(load_instruction, persona)
     answer = await generate_answer(
         question,

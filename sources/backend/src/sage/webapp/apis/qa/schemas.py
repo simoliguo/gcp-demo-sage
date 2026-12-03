@@ -7,6 +7,7 @@ class AskRequest(BaseModel):
     question: str = Field(min_length=1, max_length=2000)
     conversation_id: str = Field(min_length=1, max_length=200)
     persona: str | None = Field(default=None, max_length=100)
+    knowledge: str | None = Field(default=None, max_length=100)
 
 
 class SourceChunk(BaseModel):
